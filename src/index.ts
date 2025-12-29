@@ -47,7 +47,6 @@ export const smartHomeApp = onRequest({
                 },
             ],
         });
-
     } catch (error) {
         console.error('Error en smartHomeApp:', error);
         res.json({

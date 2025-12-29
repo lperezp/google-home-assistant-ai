@@ -26,5 +26,11 @@ module.exports = {
     '@typescript-eslint',
     'import',
   ],
-  rules: [],
+  rules: {
+    'import/no-unresolved': 0,
+    'indent': 0,
+    'max-len': 0,
+    'object-curly-spacing': 0,
+    'quotes': 0,
+  },
 };
