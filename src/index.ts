@@ -1,6 +1,7 @@
-import { googleAI } from '@genkit-ai/google-genai';
 import { onRequest } from 'firebase-functions/https';
+import { googleAI } from '@genkit-ai/google-genai';
 import { genkit } from 'genkit';
+import { defineSecret } from 'firebase-functions/params';
 
 // Initialize Genkit with the Google AI plugin
 const ai = genkit({
@@ -8,7 +9,12 @@ const ai = genkit({
     model: googleAI.model('gemini-2.5-flash'),
 });
 
-export const smartHomeApp = onRequest(async (req, res) => {
+const googleAIapiKey = defineSecret("GOOGLE_GENAI_API_KEY");
+
+export const smartHomeApp = onRequest({
+    secrets: [googleAIapiKey],
+    cors: true,
+}, async (req, res) => {
     try {
         // Extraemos lo que el usuario dijo desde el JSON de Google Home
         const userQuery = req.body.inputs[0].arguments[0].textValue;
@@ -20,24 +26,28 @@ export const smartHomeApp = onRequest(async (req, res) => {
             prompt: `Eres un asistente para el hogar inteligente. 
                  El usuario pregunta: "${userQuery}". 
                  Responde de forma breve, útil y natural.`,
+            config: {
+                apiKey: googleAIapiKey.value(),
+            },
         });
 
-        console.log(`IA respondió: ${aiResponse}`);
+        const responseText = aiResponse.text;
+        console.log(`IA respondió: ${responseText}`);
 
-        // Devolvemos la respuesta de la IA para que el altavoz la pronuncie
         res.json({
             expectUserResponse: true, // Mantiene la conversación abierta
             expectedInputs: [
                 {
                     inputPrompt: {
                         initialPrompt: {
-                            ssml: `<speak>Hola</speak>`,
+                            ssml: `<speak>${responseText}</speak>`,
                         },
                     },
                     possibleIntents: [{ intent: 'actions.intent.TEXT' }],
                 },
             ],
         });
+
     } catch (error) {
         console.error('Error en smartHomeApp:', error);
         res.json({
